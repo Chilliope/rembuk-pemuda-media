@@ -8,12 +8,18 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function apiGet(path, { signal } = {}) {
+export async function apiRequest(path, { method = 'GET', body, headers = {}, signal } = {}) {
   let response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
+      method,
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
       signal,
     })
   } catch (error) {
@@ -28,8 +34,11 @@ export async function apiGet(path, { signal } = {}) {
       response.status,
     )
   }
-
   return payload
+}
+
+export function apiGet(path, options = {}) {
+  return apiRequest(path, { ...options, method: 'GET' })
 }
 
 export function getList(payload) {

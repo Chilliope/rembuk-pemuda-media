@@ -1,0 +1,54 @@
+/* Prevent decorative transforms and wide admin content from creating page-level horizontal scrolling. */
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+body {
+  position: relative;
+}
+
+main,
+section,
+header,
+footer {
+  min-width: 0;
+}
+
+img,
+iframe,
+video,
+canvas {
+  max-width: 100%;
+}
+
+.ticker {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.event-info,
+.featured-copy,
+.hero-copy,
+.admin-enter {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .hero-title,
+  .section-heading h2,
+  .agenda-intro h2,
+  .join-card h2 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .event-info h3 {
+    overflow-wrap: anywhere;
+  }
+}

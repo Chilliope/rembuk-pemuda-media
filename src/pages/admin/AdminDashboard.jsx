@@ -141,8 +141,10 @@ function AdminDashboard() {
     let alive = true
     apiGet('/auth/me').then((payload) => {
       if (!alive) return
-      setUser(payload?.data?.user || payload?.user || payload?.data || null)
-      setAuthState('ready')
+      const currentUser = payload?.data?.user || payload?.user || payload?.data || null
+      setUser(currentUser)
+      const role = currentUser?.platform_role || currentUser?.platformRole
+      setAuthState(['admin', 'super_admin'].includes(role) ? 'ready' : 'forbidden')
     }).catch(() => { if (alive) setAuthState('signed-out') })
     return () => { alive = false }
   }, [])
@@ -163,6 +165,19 @@ function AdminDashboard() {
   }
 
   if (authState === 'loading') return <div className="grid min-h-screen place-items-center bg-[#f3f4ee]"><div className="flex items-center gap-3 rounded-2xl border border-[#e6e8df] bg-white px-5 py-4 text-sm text-[#73786b] shadow-xl shadow-black/5"><span className="h-2 w-2 animate-pulse rounded-full bg-[#8fa65b]"/>Memeriksa sesi akun...</div></div>
+
+  if (authState === 'forbidden') return (
+    <main className="grid min-h-screen place-items-center bg-[#eff1e9] px-5 py-12">
+      <FloatingCard className="w-full max-w-md p-8 text-center sm:p-10">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-[1.2rem] bg-[#f8e5dc] text-[#a9573c]"><ShieldCheck size={25}/></div>
+        <p className="mt-6 text-[10px] font-semibold uppercase tracking-[.2em] text-[#92978a]">ACCESS RESTRICTED</p>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#272b22]">Akun ini belum memiliki akses admin.</h1>
+        <p className="mt-3 text-sm leading-6 text-[#858a7d]">Minta Super Admin Rembuk Pemuda untuk memberikan role administrator dan bidang yang sesuai.</p>
+        <button onClick={logout} className="mt-7 w-full rounded-xl bg-[#293122] px-5 py-3.5 text-sm font-semibold text-white">Keluar dari akun</button>
+        <a href="/" className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#67754f]"><ChevronLeft size={14}/> Kembali ke portal</a>
+      </FloatingCard>
+    </main>
+  )
 
   if (authState === 'signed-out') return (
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#eff1e9] px-5 py-12">

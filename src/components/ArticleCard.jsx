@@ -16,6 +16,7 @@ export default function ArticleCard({ article, index = 0 }) {
       <div className="article-byline">
         <span className="avatar">{article.author.slice(0,1)}</span>
         <span>{article.author}</span>
+        {article.authorDepartment && <span className="rounded-full bg-[#e8eddd] px-2 py-1 text-[9px] font-semibold text-[#68764f]">{article.authorDepartment}</span>}
         <span className="read-time"><Clock3 size={13}/>{article.read}</span>
       </div>
     </article>

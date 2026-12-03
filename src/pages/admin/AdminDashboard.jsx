@@ -5,8 +5,9 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, FileText, FolderOpen, Image,
   LayoutDashboard, LogOut, Menu, MessageCircle, Plus, Search, Settings2,
   ShieldCheck, Sparkles, Users, X, Heart, Share2, CircleHelp, Command,
+  ExternalLink, Trash2, FileImage, Eye, RefreshCw,
 } from 'lucide-react'
-import { apiGet, getApiBaseUrl } from '../lib/api.js'
+import { apiGet, apiRequest, getApiBaseUrl, getList } from '../lib/api.js'
 
 const navigation = [
   { label: 'Workspace', items: [
@@ -129,6 +130,144 @@ function Overview({ user, onNavigate }) {
   )
 }
 
+
+function ExternalMediaWorkspace({ type, user }) {
+  const isImage = type === 'image'
+  const [items, setItems] = useState([])
+  const [departments, setDepartments] = useState([])
+  const [name, setName] = useState('')
+  const [url, setUrl] = useState('')
+  const [departmentId, setDepartmentId] = useState('')
+  const [altText, setAltText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [preview, setPreview] = useState(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [mediaPayload, departmentPayload] = await Promise.all([
+        apiGet(`/admin/media?type=${type}`),
+        apiGet('/admin/media/departments'),
+      ])
+      setItems(getList(mediaPayload))
+      setDepartments(getList(departmentPayload))
+    } catch (err) {
+      setError(err.message || 'Media belum berhasil dimuat.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { load() }, [type])
+
+  const makePreview = (value) => {
+    try {
+      const parsed = new URL(value)
+      if (!['https:', 'http:'].includes(parsed.protocol)) return null
+      const host = parsed.hostname.toLowerCase()
+      if (host === 'drive.google.com') {
+        const id = parsed.pathname.match(/\/file\/d\/([\w-]+)/)?.[1]
+        return id ? { kind: 'frame', src: `https://drive.google.com/file/d/${id}/preview` } : null
+      }
+      if (host === 'docs.google.com') {
+        const match = parsed.pathname.match(/\/(document|spreadsheets|presentation)\/d\/([\w-]+)/)
+        return match ? { kind: 'frame', src: `https://docs.google.com/${match[1]}/d/${match[2]}/preview` } : null
+      }
+      if (isImage) return { kind: 'image', src: value }
+      if (/\.pdf($|\?)/i.test(value)) return { kind: 'frame', src: value }
+      return null
+    } catch { return null }
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest('/admin/media', {
+        method: 'POST',
+        body: {
+          file_name: name.trim(),
+          file_url: url.trim(),
+          media_type: type,
+          department_id: departmentId ? Number(departmentId) : null,
+          alt_text: altText.trim(),
+        },
+      })
+      setName('')
+      setUrl('')
+      setAltText('')
+      setNotice('Tautan berhasil ditambahkan ke pustaka media.')
+      setPreview(null)
+      await load()
+    } catch (err) {
+      setError(err.message || 'Tautan gagal disimpan.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (id) => {
+    if (!window.confirm('Hapus tautan ini dari pustaka media?')) return
+    try {
+      await apiRequest(`/admin/media/${id}`, { method: 'DELETE' })
+      setItems((current) => current.filter((item) => Number(item.id) !== Number(id)))
+    } catch (err) {
+      setError(err.message || 'Tautan gagal dihapus.')
+    }
+  }
+
+  const role = user?.platform_role || user?.platformRole
+  return (
+    <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
+      <div className="space-y-5">
+        <FloatingCard className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#92998a]">External media library</p><h3 className="mt-1 text-lg font-semibold">{isImage ? 'Tambahkan foto ke galeri' : 'Tambahkan dokumen'}</h3><p className="mt-1 max-w-xl text-xs leading-5 text-[#858a7d]">File tetap berada di layanan asal. Rembuk Pemuda hanya menyimpan URL dan menampilkan preview jika sumber mendukung embed.</p></div>
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${isImage ? 'bg-[#e2e8f8] text-[#4d5e91]' : 'bg-[#f2e9c9] text-[#82703c]'}`}>{isImage ? <FileImage size={19}/> : <FileText size={19}/>}</span>
+          </div>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <label className="block"><span className="mb-1.5 block text-[11px] font-semibold text-[#555b4d]">Nama {isImage ? 'foto' : 'dokumen'}</span><input required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} placeholder={isImage ? 'Dokumentasi kegiatan pemuda' : 'AD/ART Rembuk Pemuda'} className="w-full rounded-xl border border-[#e7e9e1] bg-[#fafbf8] px-4 py-3 text-sm outline-none transition focus:border-[#9bab7d]"/></label>
+            <label className="block"><span className="mb-1.5 block text-[11px] font-semibold text-[#555b4d]">External URL</span><input required type="url" value={url} onChange={(e) => {setUrl(e.target.value);setPreview(makePreview(e.target.value))}} placeholder="https://drive.google.com/..." className="w-full rounded-xl border border-[#e7e9e1] bg-[#fafbf8] px-4 py-3 text-sm outline-none transition focus:border-[#9bab7d]"/><span className="mt-1.5 block text-[10px] text-[#999d91]">Pastikan izin berbagi file sudah diatur agar dapat dilihat publik.</span></label>
+            {departments.length > 0 && <label className="block"><span className="mb-1.5 block text-[11px] font-semibold text-[#555b4d]">Bidang pengunggah</span><select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required={role !== 'super_admin'} className="w-full rounded-xl border border-[#e7e9e1] bg-[#fafbf8] px-4 py-3 text-sm outline-none focus:border-[#9bab7d]"><option value="">Pilih bidang</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>}
+            <label className="block"><span className="mb-1.5 block text-[11px] font-semibold text-[#555b4d]">{isImage ? 'Teks alternatif' : 'Deskripsi singkat'} <span className="font-normal text-[#a0a397]">(opsional)</span></span><input maxLength={255} value={altText} onChange={(e) => setAltText(e.target.value)} placeholder={isImage ? 'Deskripsi foto untuk aksesibilitas' : 'Keterangan isi dokumen'} className="w-full rounded-xl border border-[#e7e9e1] bg-[#fafbf8] px-4 py-3 text-sm outline-none focus:border-[#9bab7d]"/></label>
+            {error && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2.5 text-xs text-[#a9573c]">{error}</p>}
+            {notice && <p role="status" className="rounded-xl bg-[#eef4e3] px-3 py-2.5 text-xs text-[#53633b]">{notice}</p>}
+            <div className="flex flex-wrap gap-2"><button disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#293122] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#414c35] disabled:opacity-50"><Plus size={15}/>{busy ? 'Menyimpan...' : 'Simpan tautan'}</button><button type="button" onClick={() => setPreview(makePreview(url))} disabled={!url} className="inline-flex items-center gap-2 rounded-xl border border-[#e5e8df] bg-white px-4 py-3 text-xs font-semibold text-[#68725b] disabled:opacity-40"><Eye size={14}/> Cek preview</button></div>
+          </form>
+        </FloatingCard>
+        <FloatingCard className="p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#92998a]">Saved links</p><h3 className="mt-1 text-lg font-semibold">{isImage ? 'Foto galeri' : 'Pustaka dokumen'}</h3></div><button onClick={load} className="grid h-9 w-9 place-items-center rounded-xl border border-[#e7e9e1] text-[#68725b]" title="Muat ulang"><RefreshCw size={15}/></button></div>
+          {loading ? <p className="py-8 text-center text-xs text-[#92978a]">Memuat pustaka...</p> : items.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{items.map((item) => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#eceee7] bg-[#fbfcf9]">
+            <div className="grid h-36 place-items-center overflow-hidden bg-[#f0f2eb]">
+              {item.media_type === 'image' && item.provider !== 'Google Drive' ? <img src={item.file_url} alt={item.alt_text || item.file_name} loading="lazy" className="h-full w-full object-cover"/> : item.embed_url ? <iframe title={item.file_name} src={item.embed_url} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation" className="h-full w-full border-0"/> : <FileText size={34} className="text-[#8a927b]"/>}
+            </div>
+            <div className="p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h4 className="truncate text-xs font-semibold text-[#33382d]">{item.file_name}</h4><p className="mt-1 text-[10px] text-[#92978a]">{item.provider || 'External link'}{item.department_name ? ` · ${item.department_name}` : ''}</p></div><button onClick={() => remove(item.id)} className="rounded-lg p-1.5 text-[#a56b5b] hover:bg-[#f8e9e3]" title="Hapus tautan"><Trash2 size={14}/></button></div><a href={item.file_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#61734a]">Buka sumber <ExternalLink size={11}/></a></div>
+          </article>)}</div> : <div className="py-10 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#eff2e7] text-[#71805a]">{isImage ? <Image size={20}/> : <FileText size={20}/>}</div><p className="mt-3 text-sm font-semibold text-[#4b5143]">Belum ada tautan tersimpan</p><p className="mt-1 text-xs text-[#92978a]">Tambahkan URL eksternal melalui form di atas.</p></div>}
+        </FloatingCard>
+      </div>
+      <div className="space-y-4">
+        <FloatingCard className="overflow-hidden">
+          <div className="border-b border-[#efefe9] px-5 py-4"><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#92998a]">Live preview</p><h3 className="mt-1 text-base font-semibold">Pratinjau sumber</h3></div>
+          <div className="min-h-[300px] bg-[#f0f2eb] p-3">
+            {preview?.kind === 'image' ? <img src={preview.src} alt={altText || name || 'Preview'} className="max-h-[480px] w-full rounded-xl object-contain"/> : preview?.kind === 'frame' ? <iframe title="External file preview" src={preview.src} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-presentation" className="h-[420px] w-full rounded-xl border border-[#e3e6dc] bg-white"/> : <div className="grid min-h-[270px] place-items-center text-center"><div><ExternalLink size={26} className="mx-auto text-[#89927a]"/><p className="mt-3 text-sm font-semibold text-[#505747]">Preview belum tersedia</p><p className="mt-1 max-w-xs text-xs leading-5 text-[#92978a]">Sumber ini tidak menyediakan format embed yang dikenali. Pengunjung tetap dapat membuka tautan eksternal.</p></div></div>}
+          </div>
+          <div className="px-5 py-4"><p className="text-[10px] leading-5 text-[#92978a]">Preview bergantung pada izin akses dan kebijakan embed penyedia. Beberapa sumber mungkin menolak ditampilkan di dalam iframe.</p></div>
+        </FloatingCard>
+        <FloatingCard className="p-5">
+          <div className="flex items-center gap-2 text-[#66764a]"><ShieldCheck size={16}/><span className="text-[10px] font-semibold uppercase tracking-[.15em]">External link safety</span></div>
+          <ul className="mt-3 space-y-2 text-xs leading-5 text-[#858a7d]"><li>• Gunakan link HTTPS dari sumber tepercaya.</li><li>• Atur akses file menjadi dapat dilihat oleh publik.</li><li>• Hindari link yang meminta pengunjung memasukkan kata sandi.</li><li>• Preview hanya aktif untuk format dan penyedia yang mendukung embed.</li></ul>
+        </FloatingCard>
+      </div>
+    </div>
+  )
+}
+
 function AdminDashboard() {
   const [active, setActive] = useState('overview')
   const [user, setUser] = useState(null)
@@ -223,6 +362,11 @@ function AdminDashboard() {
             <>
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#e2e6d8] bg-white/70 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[.15em] text-[#72805b]"><span className="h-1.5 w-1.5 rounded-full bg-[#92ae59]"/> Workspace ready</div><h2 className="text-3xl font-semibold tracking-[-.07em] sm:text-4xl">Halo, {user?.name?.split(' ')[0] || 'Admin'}<span className="text-[#9ba28b]">.</span></h2><p className="mt-2 text-sm text-[#858a7d]">Semua yang terjadi di ruang publikasi, dirangkum di satu tempat.</p></div><button onClick={() => setActive('news')} className="inline-flex items-center gap-2 rounded-xl bg-[#293122] px-4 py-3 text-xs font-semibold text-white shadow-lg shadow-[#293122]/10 transition hover:-translate-y-0.5 hover:bg-[#414c35]"><Plus size={15}/> Buat publikasi</button></div>
               <Overview user={user} onNavigate={setActive}/>
+            </>
+          ) : active === 'gallery' || active === 'documents' ? (
+            <>
+              <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[9px] font-semibold uppercase tracking-[.18em] text-[#969b8e]">{meta[0]}</p><h2 className="text-3xl font-semibold tracking-[-.07em] sm:text-4xl">{meta[1]}<span className="text-[#9ba28b]">.</span></h2><p className="mt-2 max-w-xl text-sm text-[#858a7d]">Kelola tautan eksternal dan pratinjau media tanpa mengunggah file ke server Rembuk Pemuda.</p></div><button onClick={() => setActive('overview')} className="inline-flex items-center gap-2 rounded-xl border border-[#e2e5dc] bg-white px-4 py-3 text-xs font-semibold text-[#68725b]"><ChevronLeft size={14}/> Overview</button></div>
+              <ExternalMediaWorkspace type={active === 'gallery' ? 'image' : 'document'} user={user}/>
             </>
           ) : (
             <>

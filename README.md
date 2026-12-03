@@ -39,6 +39,8 @@ npm run preview
 - `GET /articles?per_page=7` — artikel terbit.
 - `GET /categories` — daftar topik.
 - `GET /events` — agenda mendatang.
+- `GET /media?type=image` — galeri foto dari URL eksternal.
+- `GET /media?type=document` — arsip dokumen eksternal.
 
 ## Autentikasi frontend
 Semua request API menggunakan `credentials: 'include'` agar browser mengirim session cookie HttpOnly. Frontend tidak menyimpan access token di localStorage. Dashboard memeriksa `GET /auth/me`, memulai login melalui `GET /auth/google`, dan mengakhiri sesi melalui `POST /auth/logout`.
@@ -65,4 +67,4 @@ Portal publik menggunakan editorial youth media: warm off-white canvas, near-bla
 Dashboard menggunakan floating workspace layout: floating dark sidebar, translucent topbar, elevated white panels, modular cards, generous spacing, dan motion halus dengan Anime.js. Tailwind CSS v4 menjadi utility styling utama dashboard.
 
 ## Status integrasi
-Kerangka dashboard dan route modul telah tersedia. Endpoint pengelolaan konten, unggah berkas, dan analitik akan dihubungkan bertahap ke Ruang Pemuda API; tampilan modul yang belum memiliki endpoint akan menampilkan status integrasi, bukan data palsu.
+Dashboard memiliki pustaka tautan eksternal untuk galeri dan dokumen. Admin memasukkan URL Google Drive, Google Docs, PDF langsung, atau gambar langsung; file tidak diunggah ke server. Preview ditampilkan di dashboard dan media terbit tampil pada bagian Dokumentasi & Arsip di portal publik. Preview tetap bergantung pada izin akses dan kebijakan embed penyedia. Modul berita, agenda, komentar, anggota, dan administrasi lainnya masih menunggu integrasi CRUD penuh.

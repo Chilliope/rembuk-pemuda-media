@@ -1,13 +1,13 @@
 # Rembuk Pemuda Media
 
-Frontend portal media dan kolaborasi anak muda. Dibangun dengan React, Vite, Tailwind CSS v4, Anime.js, dan Lucide. Homepage mengambil artikel, kategori, dan agenda langsung dari Ruang Pemuda API.
+Frontend portal media dan kolaborasi anak muda. Dibangun dengan React, Vite, Tailwind CSS v4, Anime.js, dan Lucide. Homepage mengambil artikel, kategori, dan agenda dari Ruang Pemuda API. Dashboard internal tersedia pada route `/admin`.
 
 ## Tech stack
 - React 19 + Vite
 - Tailwind CSS v4 via `@tailwindcss/vite`
 - Anime.js v4 untuk animasi entrance dan reveal
 - Lucide React untuk ikon
-- Fetch API untuk komunikasi REST
+- Fetch API dengan cookie credentials untuk komunikasi REST
 - JavaScript ES Modules
 
 ## Menjalankan project
@@ -19,7 +19,7 @@ Frontend portal media dan kolaborasi anak muda. Dibangun dengan React, Vite, Tai
    ```env
    VITE_API_URL=http://localhost:3000/api/v1
    ```
-3. Pastikan Ruang Pemuda API berjalan di `http://localhost:3000`, database sudah dibuat, dan migration sudah dijalankan.
+3. Pastikan Ruang Pemuda API berjalan, database sudah dibuat, dan migration sudah dijalankan.
 4. Jalankan frontend:
    ```bash
    npm run dev
@@ -31,10 +31,17 @@ npm run build
 npm run preview
 ```
 
-## Endpoint homepage
-- `GET /articles?per_page=7` — artikel terbit untuk featured dan daftar berita.
+## Routes
+- `/` — portal publik Rembuk Pemuda.
+- `/admin` — dashboard admin dengan floating sidebar, workspace cards, dan tampilan responsif. Login diarahkan melalui Google OAuth pada backend.
+
+## Integrasi API homepage
+- `GET /articles?per_page=7` — artikel terbit.
 - `GET /categories` — daftar topik.
 - `GET /events` — agenda mendatang.
+
+## Autentikasi frontend
+Semua request API menggunakan `credentials: 'include'` agar browser mengirim session cookie HttpOnly. Frontend tidak menyimpan access token di localStorage. Dashboard memeriksa `GET /auth/me`, memulai login melalui `GET /auth/google`, dan mengakhiri sesi melalui `POST /auth/logout`.
 
 Base URL API diatur melalui `VITE_API_URL`. Jika tidak diisi, frontend menggunakan `http://localhost:3000/api/v1`.
 
@@ -42,18 +49,20 @@ Base URL API diatur melalui `VITE_API_URL`. Jika tidak diisi, frontend menggunak
 ```
 src/
 ├── components/
-│   ├── ArticleCard.jsx
-│   ├── Footer.jsx
-│   ├── SectionLabel.jsx
-│   └── Topbar.jsx
 ├── lib/
 │   └── api.js
+├── pages/
+│   └── admin/
+│       └── AdminDashboard.jsx
 ├── App.jsx
 ├── main.jsx
 └── styles.css
 ```
 
 ## Arah desain
-Editorial youth media: warm off-white canvas, near-black typography, acid-lime and orange accents, oversized Space Grotesk headlines, asymmetric image compositions, category blocks, and restrained motion.
+Portal publik menggunakan editorial youth media: warm off-white canvas, near-black typography, acid-lime and orange accents, oversized Space Grotesk headlines, asymmetric image compositions, dan restrained motion.
 
-Konten homepage tidak lagi menggunakan mock data. Jika API belum dapat diakses, halaman menampilkan status error dan tombol untuk mencoba kembali.
+Dashboard menggunakan floating workspace layout: floating dark sidebar, translucent topbar, elevated white panels, modular cards, generous spacing, dan motion halus dengan Anime.js. Tailwind CSS v4 menjadi utility styling utama dashboard.
+
+## Status integrasi
+Kerangka dashboard dan route modul telah tersedia. Endpoint pengelolaan konten, unggah berkas, dan analitik akan dihubungkan bertahap ke Ruang Pemuda API; tampilan modul yang belum memiliki endpoint akan menampilkan status integrasi, bukan data palsu.

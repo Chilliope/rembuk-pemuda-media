@@ -7,7 +7,7 @@ import {
   ShieldCheck, Sparkles, Users, X, Heart, Share2, CircleHelp, Command,
   ExternalLink, Trash2, FileImage, Eye, RefreshCw,
 } from 'lucide-react'
-import { apiGet, apiRequest, getApiBaseUrl, getList } from '../lib/api.js'
+import { apiGet, apiRequest, getApiBaseUrl, getList } from '../../lib/api.js'
 
 const navigation = [
   { label: 'Workspace', items: [

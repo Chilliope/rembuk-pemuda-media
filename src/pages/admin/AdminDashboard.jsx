@@ -222,7 +222,6 @@ function ExternalMediaWorkspace({ type, user }) {
     }
   }
 
-  const role = user?.platform_role || user?.platformRole
   return (
     <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,.9fr)]">
       <div className="space-y-5">
